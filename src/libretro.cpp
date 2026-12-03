@@ -198,7 +198,7 @@ void declare_options() {
   for (const std::string& n : analog_names) analog_decl += "|" + n;
   const retro_variable vars[] = {
     {"dsperate_jit", "JIT recompiler (restart); enabled|disabled"},
-    {"dsperate_frameskip", "Frameskip, when the frontend asks for it (restart); auto|slotplus|disabled"},
+    {"dsperate_frameskip", "Frameskip, when the frontend asks for it (restart); disabled|auto|slotplus"},
     {"dsperate_slot2", "Slot 2 without a GBA game (restart); empty|rumble pak"},
     {"dsperate_gba_game", gba_decl.c_str()},
     {"dsperate_guitar_grip", "Guitar Grip for Guitar Hero (restart); auto|off"},
@@ -331,7 +331,7 @@ RETRO_API void retro_set_input_state(retro_input_state_t cb) { input_state_cb = 
 // the Brick and H700) never skips.
 constexpr int FS_LIMIT = 2;
 enum class Skip { Off, Frame, Period };   // dsperate_frameskip: disabled, auto, slotplus
-Skip fs_mode = Skip::Frame;
+Skip fs_mode = Skip::Off;
 bool fs_behind, fs_in_skip;
 int fs_left, fs_blocks;
 void RETRO_CALLCONV fs_status(bool active, unsigned, bool underrun) { fs_behind = active && underrun; }
@@ -559,7 +559,8 @@ RETRO_API bool retro_load_game(const retro_game_info* game) {
   declare_options();
   read_options();
   { const std::string f = opt("dsperate_frameskip");
-    fs_mode = f == "disabled" ? Skip::Off : f == "slotplus" ? Skip::Period : Skip::Frame; }
+    // Only an explicit auto or slotplus skips. An empty reply, or the default disabled, stays off.
+    fs_mode = f == "auto" ? Skip::Frame : f == "slotplus" ? Skip::Period : Skip::Off; }
   fill_slot2();   // before anything runs: a game looks for slot 2 in its first frames
   setup_analog();
   rumble_seen = nds->slot2 ? nds->slot2->rumble_events() : 0;
